@@ -4,7 +4,7 @@ Este documento explica **o que** foi construído, **por que** e **o que foi desc
 
 ## 1. Objetivo e princípios
 
-Processar operações de aposta de provedores externos (`BET`, `WIN`, `LOSS`, `REFUND`, `ROLLBACK`) de forma **correta sob concorrência, retries, duplicatas, falhas parciais e múltiplas instâncias**.
+Processar transações financeiras de provedores externos (`BET`, `WIN`, `LOSS`, `REFUND`, `ROLLBACK`) de forma **correta sob concorrência, retries, duplicatas, falhas parciais e múltiplas instâncias**.
 
 Princípios que guiam tudo:
 
@@ -59,7 +59,7 @@ Defesas em profundidade no banco:
 - Trigger `enforce_wallet_update_rules`: `player_id` e `currency` imutáveis; **toda mudança de saldo exige `version + 1`** e toda mudança de versão exige mudança de saldo; violação levanta `40001` (serialization failure). Se alguém esquecer o lock, o *lost update* **falha alto** em vez de corromper silenciosamente.
 - `UNIQUE (wallet_id, wallet_version)` no ledger.
 
-Cenário obrigatório: saldo 100,00 e duas apostas de 80,00 simultâneas → a segunda espera o lock, lê saldo 20,00, é `REJECTED/INSUFFICIENT_FUNDS`.
+Cenário de referência: saldo 100,00 e dois débitos de 80,00 simultâneos → a segunda espera o lock, lê saldo 20,00, é `REJECTED/INSUFFICIENT_FUNDS`.
 
 **Alternativas descartadas**
 
@@ -118,8 +118,8 @@ Toda rejeição carrega um `failureCode` estável (o domínio exige o código em
 
 | `failureCode` | Quando | O provedor deve |
 |---|---|---|
-| `INSUFFICIENT_FUNDS` | `BET` sem saldo | Desistir da aposta (não reenviar igual) |
-| `ROLLBACK_INSUFFICIENT_FUNDS` | `ROLLBACK` de um crédito (WIN/REFUND) que deixaria o saldo negativo | Escalar para conciliação manual: é situação operacional diferente de aposta sem saldo |
+| `INSUFFICIENT_FUNDS` | `BET` sem saldo | Desistir do débito (não reenviar igual) |
+| `ROLLBACK_INSUFFICIENT_FUNDS` | `ROLLBACK` de um crédito (WIN/REFUND) que deixaria o saldo negativo | Escalar para conciliação manual: é situação operacional diferente de débito sem saldo |
 | `REFERENCE_EXPIRED` | Referência não chegou dentro do TTL de 24 h | Verificar se a transação referenciada existe no provedor; reenviar com **nova** chave se for o caso |
 | `REFERENCE_NOT_PROCESSED` | Referência existe mas não está `PROCESSED` (ex.: a BET foi rejeitada) | Desistir: não há o que reverter |
 | `REFERENCE_ALREADY_REVERSED` | A referência já tem um REFUND/ROLLBACK aplicado | Desistir: a reversão já ocorreu |
@@ -165,7 +165,7 @@ PENDING ─────────┼──────────────
 
 *Por que 24 h:* a referência que chega fora de ordem normalmente aparece em segundos (reordenação do broker) ou minutos (retry do provedor). 24 h cobre indisponibilidades longas do lado do provedor e uma janela de operação de um dia útil, sem deixar créditos "pendurados" indefinidamente. Com o teto de 15 min, são ~100 tentativas no pior caso: custo desprezível. Ambos são configuráveis em `ReferenceRetryPolicy`.
 
-*Por quê não exigir ordem:* o enunciado diz explicitamente que não se pode presumir. FIFO por `MessageGroupId=walletId` ajuda, mas não é a garantia — a garantia é o desenho tolerante.
+*Por que não exigir ordem:* provedores externos não garantem a ordem de entrega, então ela não pode ser presumida. FIFO por `MessageGroupId=walletId` ajuda, mas não é a garantia — a garantia é o desenho tolerante.
 
 ## 10. Inbox transacional (entrada SQS)
 
@@ -222,7 +222,7 @@ Entrada e saída são **filas diferentes** de propósito: se o outbox publicasse
 
 ## 16. Autenticação
 
-**Decisão:** não implementada nesta entrega, conforme permitido pelo enunciado (não pontua e competiria com correção financeira, concorrência e idempotência). O ponto de extensão está no código: `ProviderAuthGuard` (no-op, aplicado em `WalletsController` e `WageringController`) e a porta `ProviderIdentityPort` (`src/application/ports/auth`). **Não expor publicamente** sem o adaptador real.
+**Decisão:** não implementada nesta versão. Priorizei correção financeira, concorrência e idempotência. O ponto de extensão está no código: `ProviderAuthGuard` (no-op, aplicado em `WalletsController` e `WageringController`) e a porta `ProviderIdentityPort` (`src/application/ports/auth`). **Não expor publicamente** sem o adaptador real.
 
 **Desenho que seria adotado:**
 

@@ -26,7 +26,7 @@ export interface ParsedWagerTransactionRequested {
 }
 
 /**
- * Valida e converte o corpo de uma mensagem SQS no formato do enunciado:
+ * Valida e converte o corpo de uma mensagem SQS no formato do contrato de entrada:
  *
  *   { "messageId": "msg-123", "type": "WagerTransactionRequested",
  *     "occurredAt": "2026-07-29T15:00:00.000Z",

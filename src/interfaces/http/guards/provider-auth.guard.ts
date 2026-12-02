@@ -1,7 +1,7 @@
 import { CanActivate, ExecutionContext, Injectable } from '@nestjs/common';
 
 /**
- * Deliberate no-op for this challenge iteration. Replace with an OIDC adapter
+ * Deliberate no-op in this version. Replace with an OIDC adapter
  * implementing ProviderIdentityPort; no local user/password store is used.
  */
 @Injectable()

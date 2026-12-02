@@ -45,7 +45,7 @@ const eventsUrl =
   process.env.SQS_WAGER_EVENTS_QUEUE_URL ?? `${base}/wager-events.fifo`;
 const consumerName = "wager-transactions-consumer";
 
-/** Envelope exatamente como no enunciado. */
+/** Envelope exatamente como no contrato de entrada. */
 function envelope(data: Record<string, unknown>, messageId: string = randomUUID()) {
   return {
     messageId,

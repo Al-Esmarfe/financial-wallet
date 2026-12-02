@@ -240,7 +240,7 @@ bun run test:all                     # tudo junto: 330 testes
 
 Nenhum teste de integração substitui o PostgreSQL ou o SQS por mocks. Entre os cenários cobertos:
 
-- saldo de 100,00 e dois débitos de 80,00 simultâneos: uma passa, a outra é recusada, saldo final 20,00 e um único débito no ledger;
+- saldo de 100,00 e dois débitos de 80,00 simultâneos: um passa, o outro é recusado, saldo final 20,00 e um único débito no ledger;
 - o mesmo débito enviado 50 vezes em paralelo é aplicado uma única vez;
 - carteiras diferentes processadas em paralelo, sem uma bloquear a outra;
 - três processos da API ao mesmo tempo;

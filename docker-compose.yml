@@ -3,7 +3,7 @@
 #   docker compose --profile app up -d --build --scale app=3 # dependências + migrations + 3 instâncias da API
 #
 # As 3 instâncias disputam as MESMAS filas e o MESMO PostgreSQL: é o cenário
-# multi-instância que o enunciado exige. A API de cada réplica fica em uma
+# multi-instância que o serviço precisa suportar. A API de cada réplica fica em uma
 # porta do intervalo 3000-3010 (docker compose ps mostra qual).
 
 x-app-environment: &app-environment

@@ -52,7 +52,7 @@ describe('metrics registry', () => {
         expect(await local.render()).toContain('backlog 7');
     });
 
-    it('exposes every metric required by the challenge', async () => {
+    it('exposes every metric in the service catalog', async () => {
         const text = await registry.render();
         for (const name of [
             'wager_transactions_total', // transações por status

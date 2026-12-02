@@ -54,7 +54,7 @@ Example body:
   "playerId": "0192f28f-5dc0-7d58-bdb2-814ad6a0f4a1",
   "walletId": "0192f291-27dd-7d3f-8071-5f8685deef37",
   "roundId": "round-987",
-  "gameId": "fortune-chimp",
+  "gameId": "game-1",
   "kind": "BET",
   "money": { "amount": "25.00", "currency": "BRL" }
 }
@@ -106,4 +106,4 @@ A `503` response carries `Retry-After` and `retryable: true`.
 
 ## Authentication
 
-Authentication is deliberately deferred as allowed by the challenge. Wallet and wagering controllers have an explicit no-op `ProviderAuthGuard` seam and a `ProviderIdentityPort` contract for a future OIDC/JWT adapter. Health endpoints remain open. Do not expose this no-op configuration to an untrusted network.
+Authentication is deliberately deferred in this version. Wallet and wagering controllers have an explicit no-op `ProviderAuthGuard` seam and a `ProviderIdentityPort` contract for a future OIDC/JWT adapter. Health endpoints remain open. Do not expose this no-op configuration to an untrusted network.

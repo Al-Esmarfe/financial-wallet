@@ -43,7 +43,7 @@ afterEach(() => {
     delete process.env.INBOX_WAIT_TIME_SECONDS;
 });
 
-/** Mensagem no formato exato do enunciado (envelope + data). */
+/** Mensagem no formato exato do contrato de entrada (envelope + data). */
 function envelope(walletId: string, playerId: string, overrides: Record<string, unknown> = {}, messageId = 'msg-123') {
     return {
         messageId,
@@ -56,7 +56,7 @@ function envelope(walletId: string, playerId: string, overrides: Record<string, 
             playerId,
             walletId,
             roundId: 'round-987',
-            gameId: 'fortune-chimp',
+            gameId: 'game-1',
             kind: 'BET',
             money: { amount: '25.00', currency: 'BRL' },
             ...overrides,

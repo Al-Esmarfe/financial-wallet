@@ -1,8 +1,8 @@
-# Status: enunciado → implementação → evidência
+# Requisitos → implementação → evidência
 
 Legenda de evidência: **U** = teste unitário · **I** = integração (PG/SQS reais) · **M** = multi-instância · **E** = e2e HTTP · **DB** = garantido por constraint/trigger.
 
-| Requisito do enunciado | Implementação | Evidência |
+| Requisito | Implementação | Evidência |
 |---|---|---|
 | Dinheiro decimal string | `Money` (Decimal.js), `numeric(20,2)`, DTO rejeita number | U, DB |
 | Wallet / WagerTransaction / Ledger imutável | Domínio + entidades + trigger de imutabilidade e TRUNCATE | U, I, DB |
@@ -24,8 +24,8 @@ Legenda de evidência: **U** = teste unitário · **I** = integração (PG/SQS r
 | API com status consistentes | Filtro de exceções por categoria; `Retry-After` | U, E |
 | Observabilidade | Logs JSON, `/metrics`, `/health/*` | U, E |
 | Shutdown cooperativo | Hooks + drenagem de lote + `SqsClientLifecycle` | U |
-| Carga (opcional) | `scripts/load-test.ts` (`bun run test:load`); resultados em ARCHITECTURE.md §19 | executado (3 instâncias) |
-| Autenticação (opcional) | Seam no-op (`ProviderAuthGuard` + `ProviderIdentityPort`) + desenho OIDC documentado | — |
+| Teste de carga | `scripts/load-test.ts` (`bun run test:load`); resultados em ARCHITECTURE.md §19 | executado (3 instâncias) |
+| Autenticação (fora do escopo desta versão) | Seam no-op (`ProviderAuthGuard` + `ProviderIdentityPort`) + desenho OIDC documentado | — |
 | Documentação | README, ARCHITECTURE, API, este mapa | — |
 
 ## O que foi verificado e como

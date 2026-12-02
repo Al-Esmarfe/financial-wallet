@@ -226,7 +226,7 @@ export class MetricsRegistry {
 export const registry = new MetricsRegistry();
 
 /**
- * Catálogo de métricas do serviço. Cobre os itens exigidos pelo enunciado:
+ * Catálogo de métricas do serviço. Cobre:
  * transações por status, duplicatas, retries, DLQ, conflitos de lock,
  * outbox lag e latência de processamento.
  */

@@ -6,7 +6,7 @@ export interface WagerCommandMoney {
     currency: string;
 }
 
-/** Campos de negócio de uma operação de aposta, como chegam do provedor. */
+/** Campos de negócio de uma transação, como chegam do provedor. */
 export interface WagerCommand {
     providerId: string;
     externalTransactionId: string;

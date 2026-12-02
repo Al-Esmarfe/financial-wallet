@@ -22,7 +22,7 @@ const valid = (overrides: Record<string, unknown> = {}, data: Record<string, unk
         playerId: '0192f28f-5dc0-7d58-bdb2-814ad6a0f4a1',
         walletId: '0192f291-27dd-7d3f-8071-5f8685deef37',
         roundId: 'round-987',
-        gameId: 'fortune-chimp',
+        gameId: 'game-1',
         kind: 'BET',
         money: { amount: '25.00', currency: 'BRL' },
         ...data,

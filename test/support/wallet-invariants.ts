@@ -34,7 +34,7 @@ interface LedgerRow {
 }
 
 /**
- * Invariante final exigido pelo enunciado (seção 13):
+ * Invariante central do serviço:
  *
  *   wallet.balance == saldo reconstruído pelo ledger
  *

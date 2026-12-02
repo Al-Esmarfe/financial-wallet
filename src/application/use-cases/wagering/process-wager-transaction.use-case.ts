@@ -77,8 +77,8 @@ export class ProcessWagerTransactionUseCase {
     ) {}
 
     /**
-     * Ponto de entrada único para HTTP e SQS (mesmo caso de uso, conforme o
-     * enunciado). Mede latência, conta resultados e propaga o contexto de log.
+     * Ponto de entrada único para HTTP e SQS (mesmo caso de uso e mesma
+     * validação). Mede latência, conta resultados e propaga o contexto de log.
      */
     async execute(
         input: ProcessWagerTransactionInput,
