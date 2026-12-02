@@ -1,14 +1,20 @@
 # Financial Wallet
 
-Serviço de carteira financeira que processa transações de apostas vindas de vários provedores de jogos, por HTTP ou por fila SQS.
+Serviço de carteira transacional que processa débitos, créditos, estornos e rollbacks vindos de provedores externos, por HTTP ou por fila SQS (modelado sobre o domínio de jogos online).
 
 O foco não é o CRUD. É manter o saldo correto quando as coisas dão errado: mensagens duplicadas, operações que chegam fora de ordem, várias instâncias mexendo na mesma carteira ao mesmo tempo, processo que morre no meio de uma transação, banco ou fila fora do ar por alguns segundos.
 
 A regra que guiou o projeto: **quem garante a correção é o PostgreSQL**. Locks, constraints, triggers e transações fazem esse trabalho; memória e ordem de entrega do broker não são usadas como garantia. Por isso qualquer número de instâncias pode rodar lado a lado.
 
-```
-BET → WIN | LOSS | REFUND | ROLLBACK
-```
+Os tipos de transação chegam com códigos técnicos do domínio:
+
+| Código | Efeito |
+|---|---|
+| `BET` | Débito |
+| `WIN` | Crédito |
+| `LOSS` | Registra o resultado, sem movimentar saldo |
+| `REFUND` | Estorno de um débito |
+| `ROLLBACK` | Desfaz um débito, crédito ou estorno já processado |
 
 ## Sumário
 
@@ -69,7 +75,7 @@ domain  ←  application  ←  infrastructure / interfaces
 
 O `domain` (Money, Wallet, WagerTransaction, LedgerEntry, InboxMessage, OutboxMessage) não conhece NestJS, ORM nem AWS. As regras de negócio ficam encapsuladas nas entidades, com construtor privado, factories (`create`, `open`, `rehydrate`) e transições explícitas.
 
-### O caminho de uma aposta
+### O caminho de uma transação
 
 ```mermaid
 sequenceDiagram
@@ -143,7 +149,7 @@ curl -X POST localhost:3000/wallets \
   -H 'content-type: application/json' \
   -d '{"playerId":"player-1","initialBalance":{"amount":"100.00","currency":"BRL"}}'
 
-# 2. Apostar
+# 2. Enviar transação (débito)
 curl -X POST localhost:3000/wagering/transactions \
   -H 'content-type: application/json' \
   -H 'Idempotency-Key: provider-a:tx-1' \
@@ -201,7 +207,7 @@ Mensagem de entrada:
     "playerId": "player-1",
     "walletId": "<uuid>",
     "roundId": "round-987",
-    "gameId": "fortune-chimp",
+    "gameId": "game-1",
     "kind": "BET",
     "money": { "amount": "25.00", "currency": "BRL" }
   }
@@ -234,14 +240,14 @@ bun run test:all                     # tudo junto: 330 testes
 
 Nenhum teste de integração substitui o PostgreSQL ou o SQS por mocks. Entre os cenários cobertos:
 
-- saldo de 100,00 e duas apostas de 80,00 simultâneas: uma passa, a outra é recusada, saldo final 20,00 e um único débito no ledger;
-- a mesma aposta enviada 50 vezes em paralelo gera um único débito;
+- saldo de 100,00 e dois débitos de 80,00 simultâneos: uma passa, a outra é recusada, saldo final 20,00 e um único débito no ledger;
+- o mesmo débito enviado 50 vezes em paralelo é aplicado uma única vez;
 - carteiras diferentes processadas em paralelo, sem uma bloquear a outra;
 - três processos da API ao mesmo tempo;
 - uma instância derrubada com `SIGKILL` com requisições em andamento, reiniciada e com o cliente reenviando: saldo final exato;
 - processo que morre antes do commit (nada é gravado) e depois do commit, antes do ack (a reentrega não duplica);
 - dois publishers do outbox concorrendo sem publicar o mesmo evento duas vezes;
-- REFUND e ROLLBACK que chegam antes da aposta referenciada, inclusive com dois workers disputando a mesma linha;
+- REFUND e ROLLBACK que chegam antes da transação referenciada, inclusive com dois workers disputando a mesma linha;
 - constraints e triggers do schema, e migrations que sobem e descem.
 
 Todo teste que usa o banco termina conferindo a invariante central:
@@ -252,7 +258,7 @@ wallet.balance == saldo reconstruído a partir do ledger
 
 ## Desempenho
 
-O teste de carga (`bun run test:load`) foi executado com 3 instâncias da API: 2.000 apostas, 50 em paralelo e 10% de reenvios com a mesma chave.
+O teste de carga (`bun run test:load`) foi executado com 3 instâncias da API: 2.000 transações, 50 em paralelo e 10% de reenvios com a mesma chave.
 
 | Cenário | Throughput | p50 | p95 | p99 | Erros | Débitos duplicados |
 |---|---|---|---|---|---|---|
@@ -271,15 +277,15 @@ A carteira quente dobra a latência de cauda, e isso é esperado: operações da
 
 | Decisão | Por quê | Detalhes |
 |---|---|---|
-| Lock pessimista por carteira | Apostas do mesmo jogador chegam em rajada; lock otimista viraria uma tempestade de retries. O lock é do banco, então vale entre instâncias, e carteiras diferentes não se bloqueiam | ARCHITECTURE §5 |
+| Lock pessimista por carteira | Transações da mesma carteira chegam em rajada; lock otimista viraria uma tempestade de retries. O lock é do banco, então vale entre instâncias, e carteiras diferentes não se bloqueiam | ARCHITECTURE §5 |
 | Trigger de versão como rede de segurança | Se algum código esquecer o lock, o banco recusa a escrita em vez de perder uma atualização em silêncio | §5 |
 | `wallet_version` como ordem do ledger | Timestamps empatam e dependem de relógio; a versão cresce de 1 em 1 sob o lock | §7 |
 | Idempotência no banco, com hash do payload | Sobrevive a restart e vale entre instâncias; mesma chave com outro payload é conflito, não replay | §6 |
 | Inbox e Outbox transacionais | Sem *dual write*: ou tudo é confirmado junto, ou nada é | §10, §11 |
 | Evento que falha muito nunca é descartado | Ele já foi confirmado junto com a transação financeira; fica em retentativa lenta e dispara alerta | §11 |
-| Uma reversão por referência | Interpretação mais segura de uma regra ambígua; evita creditar a mesma aposta duas vezes | §8 |
+| Uma reversão por referência | Escolhi a interpretação mais restritiva: depois de um REFUND ou ROLLBACK, a referência não aceita outra reversão. Isso evita devolver o mesmo débito duas vezes | §8 |
 | MikroORM | Unit of Work e Identity Map explícitos, transação por `EntityManager` isolado e locks de primeira classe | §2.1 |
-| Autenticação fora do escopo | O enunciado permite; ponto de extensão no código e desenho OIDC documentado | §16 |
+| Autenticação fora do escopo | Priorizei correção financeira, concorrência e idempotência; deixei o ponto de extensão no código e o desenho OIDC documentado | §16 |
 
 ## Documentação
 
@@ -297,7 +303,7 @@ O documento central do projeto é o **[ARCHITECTURE.md](ARCHITECTURE.md)**. Ele 
 Também fazem parte:
 
 - **[docs/API.md](docs/API.md):** contrato HTTP, com exemplos, códigos de status e de falha.
-- **[docs/IMPLEMENTATION_STATUS.md](docs/IMPLEMENTATION_STATUS.md):** cada requisito do desafio ligado à implementação e ao teste que o comprova.
+- **[docs/IMPLEMENTATION_STATUS.md](docs/IMPLEMENTATION_STATUS.md):** cada garantia ligada à implementação e ao teste que a comprova.
 
 ## Estrutura do projeto
 
@@ -318,7 +324,7 @@ docker/             criação das filas no LocalStack
 
 ## Limitações conhecidas
 
-- **Autenticação** não foi implementada (o desafio permite). Existe um guard sem efeito e uma porta de identidade prontos para um adaptador OIDC. Não exponha a API numa rede não confiável assim.
+- **Autenticação** não foi implementada: optei por concentrar o esforço em correção financeira, concorrência e idempotência. Existe um guard sem efeito e uma porta de identidade prontos para um adaptador OIDC. Não exponha a API numa rede não confiável assim.
 - **Carteira quente:** operações da mesma carteira são serializadas, então uma carteira muito disputada tem latência maior. É o preço da correção.
 - **Outbox at-least-once:** consumidores dos eventos precisam deduplicar por `eventId`.
 - **Métricas por instância:** cada réplica expõe as suas; a agregação fica a cargo do Prometheus.
